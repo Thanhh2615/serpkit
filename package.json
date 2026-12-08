@@ -1,0 +1,104 @@
+{
+  "name": "serpkit",
+  "version": "0.1.0",
+  "description": "Standalone TypeScript SDK for configurable SERP search, natural browser interaction, and Google authentication workflows",
+  "keywords": [
+    "serp",
+    "search",
+    "google",
+    "automation",
+    "playwright",
+    "totp",
+    "typescript",
+    "sdk"
+  ],
+  "homepage": "https://github.com/Thanhh2615/serpkit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Thanhh2615/serpkit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Thanhh2615/serpkit/issues"
+  },
+  "license": "AGPL-3.0-only",
+  "author": "Thanhh2615 <93583813+Thanhh2615@users.noreply.github.com>",
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./playwright": {
+      "import": {
+        "types": "./dist/playwright/index.d.ts",
+        "default": "./dist/playwright/index.js"
+      },
+      "require": {
+        "types": "./dist/playwright/index.d.cts",
+        "default": "./dist/playwright/index.cjs"
+      }
+    },
+    "./params": {
+      "import": {
+        "types": "./dist/params/index.d.ts",
+        "default": "./dist/params/index.js"
+      },
+      "require": {
+        "types": "./dist/params/index.d.cts",
+        "default": "./dist/params/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "playwright-core": ">=1.40.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright-core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^22.15.29",
+    "@vitest/coverage-v8": "^3.2.4",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "playwright-core": "^1.58.1",
+    "tsup": "^8.5.0",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.46.3",
+    "vitest": "^3.2.4"
+  }
+}

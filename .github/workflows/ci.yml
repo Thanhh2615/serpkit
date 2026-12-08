@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Test
+        run: pnpm test
+
+      - name: Smoke test ESM and CJS entrypoints
+        run: |
+          node --input-type=module -e "
+            import assert from 'node:assert/strict';
+            import * as root from './dist/index.js';
+            import * as pw from './dist/playwright/index.js';
+            import * as params from './dist/params/index.js';
+            assert.equal(typeof root.SerpKit, 'function');
+            assert.equal(typeof root.createSerpKit, 'function');
+            assert.equal(typeof root.generateTotp, 'function');
+            assert.equal(typeof pw.createPlaywrightDriver, 'function');
+            assert.equal(params.GOOGLE_COUNTRIES.length, 243);
+            assert.equal(params.GOOGLE_LANGUAGES.length, 154);
+            const dummyDriver = { url: () => 'https://www.google.com', goto: async () => {}, evaluate: async () => null };
+            assert.equal(JSON.stringify(new root.SerpKit(dummyDriver)), '{}');
+          "
+          node -e "
+            const assert = require('node:assert/strict');
+            const root = require('./dist/index.cjs');
+            const pw = require('./dist/playwright/index.cjs');
+            const params = require('./dist/params/index.cjs');
+            assert.equal(typeof root.SerpKit, 'function');
+            assert.equal(typeof root.createSerpKit, 'function');
+            assert.equal(typeof root.generateTotp, 'function');
+            assert.equal(typeof pw.createPlaywrightDriver, 'function');
+            assert.equal(params.GOOGLE_COUNTRIES.length, 243);
+            assert.equal(params.GOOGLE_LANGUAGES.length, 154);
+          "
+
+      - name: Verify strict consumer DTS without and with playwright-core
+        run: |
+          rm -rf /tmp/serpkit-pack /tmp/dts-pass1 /tmp/dts-pass2
+          mkdir -p /tmp/serpkit-pack /tmp/dts-pass1/node_modules/serpkit /tmp/dts-pass2/node_modules/serpkit
+          pnpm pack --pack-destination /tmp/serpkit-pack
+          tar -xzf /tmp/serpkit-pack/serpkit-*.tgz --strip-components=1 -C /tmp/dts-pass1/node_modules/serpkit
+          tar -xzf /tmp/serpkit-pack/serpkit-*.tgz --strip-components=1 -C /tmp/dts-pass2/node_modules/serpkit
+
+          ln -s "${GITHUB_WORKSPACE}/node_modules/typescript" "/tmp/dts-pass1/node_modules/typescript"
+          ln -s "${GITHUB_WORKSPACE}/node_modules/typescript" "/tmp/dts-pass2/node_modules/typescript"
+          mkdir -p /tmp/dts-pass1/node_modules/@types /tmp/dts-pass2/node_modules/@types
+          ln -s "${GITHUB_WORKSPACE}/node_modules/@types/node" "/tmp/dts-pass1/node_modules/@types/node"
+          ln -s "${GITHUB_WORKSPACE}/node_modules/@types/node" "/tmp/dts-pass2/node_modules/@types/node"
+
+          cat > /tmp/dts-pass1/package.json << 'EOF'
+          { "name": "dts-pass1", "private": true, "type": "module" }
+          EOF
+          cat > /tmp/dts-pass1/tsconfig.json << 'EOF'
+          {
+            "compilerOptions": {
+              "target": "ES2022",
+              "lib": ["ES2022"],
+              "module": "nodenext",
+              "moduleResolution": "nodenext",
+              "strict": true,
+              "exactOptionalPropertyTypes": true,
+              "noUncheckedIndexedAccess": true,
+              "noImplicitOverride": true,
+              "skipLibCheck": false,
+              "noEmit": true,
+              "types": ["node"]
+            },
+            "include": ["consumer.ts", "consumer.cts"]
+          }
+          EOF
+          cat > /tmp/dts-pass1/consumer.ts << 'EOF'
+          import { SerpKit, createSerpKit, SerpKitError, generateTotp, type PageDriver, type SerpKitOptions } from 'serpkit'
+          import { GOOGLE_COUNTRIES, GOOGLE_LANGUAGES, findCountryByCode, type CountryParam } from 'serpkit/params'
+
+          const driver: PageDriver = {
+            url: () => 'https://www.google.com',
+            goto: async () => {},
+            evaluate: async <T,>() => undefined as unknown as T,
+          }
+          const opts: SerpKitOptions = { targetId: 'acc-1' }
+          const client = createSerpKit(driver, opts)
+          const direct = new SerpKit(driver)
+          const country: CountryParam | undefined = findCountryByCode('us')
+          void client
+          void direct
+          void country
+          void SerpKitError
+          void generateTotp
+          void GOOGLE_COUNTRIES
+          void GOOGLE_LANGUAGES
+          EOF
+          cp /tmp/dts-pass1/consumer.ts /tmp/dts-pass1/consumer.cts
+          (cd /tmp/dts-pass1 && node ./node_modules/typescript/bin/tsc -p tsconfig.json)
+
+          ln -s "${GITHUB_WORKSPACE}/node_modules/playwright-core" "/tmp/dts-pass2/node_modules/playwright-core"
+          cat > /tmp/dts-pass2/package.json << 'EOF'
+          { "name": "dts-pass2", "private": true, "type": "module" }
+          EOF
+          cat > /tmp/dts-pass2/tsconfig.json << 'EOF'
+          {
+            "compilerOptions": {
+              "target": "ES2022",
+              "lib": ["ES2022", "DOM"],
+              "module": "nodenext",
+              "moduleResolution": "nodenext",
+              "strict": true,
+              "exactOptionalPropertyTypes": true,
+              "noUncheckedIndexedAccess": true,
+              "noImplicitOverride": true,
+              "skipLibCheck": false,
+              "noEmit": true,
+              "types": ["node"]
+            },
+            "include": ["consumer.ts", "consumer.cts"]
+          }
+          EOF
+          cat > /tmp/dts-pass2/consumer.ts << 'EOF'
+          import type { Page } from 'playwright-core'
+          import { createPlaywrightDriver, type PageDriver } from 'serpkit/playwright'
+
+          declare const page: Page
+          const driver: PageDriver = createPlaywrightDriver(page)
+          void driver
+          EOF
+          cp /tmp/dts-pass2/consumer.ts /tmp/dts-pass2/consumer.cts
+          (cd /tmp/dts-pass2 && node ./node_modules/typescript/bin/tsc -p tsconfig.json)
