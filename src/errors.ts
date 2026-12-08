@@ -25,7 +25,7 @@ export interface SerpKitErrorOptions {
 export class SerpKitError extends Error {
   readonly code: SerpKitErrorCode
   readonly retryable: boolean
-  readonly details?: string
+  readonly details?: string | undefined
 
   constructor(options: SerpKitErrorOptions) {
     super(options.message, options.cause !== undefined ? { cause: options.cause } : undefined)

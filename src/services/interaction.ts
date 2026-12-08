@@ -320,11 +320,14 @@ export class InteractionService {
     for (const char of text) {
       throwIfAborted(options.signal)
       if (allowTypos && Math.random() < typoProbability) {
-        const offset = Math.random() > 0.5 ? 1 : -1
-        const wrongChar = String.fromCharCode(char.charCodeAt(0) + offset)
-        await keyboard.type(wrongChar)
-        await sleepAbortable(randomInt(40, 120), options.signal)
-        await keyboard.press('Backspace')
+        const charCode = char.charCodeAt(0)
+        if (charCode >= 0x21 && charCode <= 0x7e) {
+          const offset = charCode === 0x21 ? 1 : charCode === 0x7e ? -1 : Math.random() > 0.5 ? 1 : -1
+          const wrongChar = String.fromCharCode(charCode + offset)
+          await keyboard.type(wrongChar)
+          await sleepAbortable(randomInt(40, 120), options.signal)
+          await keyboard.press('Backspace')
+        }
       }
 
       await keyboard.type(char)

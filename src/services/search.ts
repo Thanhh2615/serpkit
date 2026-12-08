@@ -16,7 +16,7 @@ import type {
 import { SerpKitError, isSerpKitError } from '../errors.js'
 import { DEFAULT_TIMINGS, mergeSearchProfile } from '../profiles/defaults.js'
 import { randomInt, sleepAbortable, throwIfAborted, waitInterval } from '../utils/interval.js'
-import { buildSearchUrl, escapeCssAttrValue, isCaptchaUrl } from '../utils/url.js'
+import { buildSearchUrl, escapeCssAttrValue, isCaptchaUrl, validateHttpUrl } from '../utils/url.js'
 import type { InteractionService, ServiceContextHooks } from './interaction.js'
 import type { PageService } from './page.js'
 import {
@@ -78,7 +78,7 @@ export class SearchService {
     options: { readonly gl?: string | undefined; readonly hl?: string | undefined; readonly signal?: AbortSignal | undefined } = {},
   ): Promise<void> {
     throwIfAborted(options.signal)
-    const url = new URL(this.#profile.baseUrl)
+    const url = validateHttpUrl(this.#profile.baseUrl)
     const gl = options.gl?.trim().toLowerCase()
     if (gl !== undefined && gl.length > 0) {
       url.searchParams.set('gl', gl)

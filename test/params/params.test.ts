@@ -1,3 +1,4 @@
+import type { AuthProfileOverride, SearchProfileOverride } from '../../src/contracts/types.js'
 import { describe, expect, it } from 'vitest'
 import { SerpKitError, isSerpKitError } from '../../src/errors.js'
 import {
@@ -55,6 +56,22 @@ describe('SerpKitError and default profiles', () => {
       retryable: false,
       details: 'status=sorry',
     })
+    const errWithUndefinedDetails = new SerpKitError({
+      code: 'TIMEOUT',
+      message: 'Timed out',
+      details: undefined,
+    })
+    const typedDetails: string | undefined = errWithUndefinedDetails.details
+    expect(typedDetails).toBeUndefined()
+    // Explicit `undefined` property assignments must be accepted under exactOptionalPropertyTypes
+    const emptySearchOverride: SearchProfileOverride = {
+      baseUrl: undefined,
+    }
+    const emptyAuthOverride: AuthProfileOverride = {
+      entryUrl: undefined,
+    }
+    expect(mergeSearchProfile(emptySearchOverride)).toEqual(DEFAULT_SEARCH_PROFILE)
+    expect(mergeAuthProfile(emptyAuthOverride)).toEqual(DEFAULT_AUTH_PROFILE)
     expect(err).toBeInstanceOf(Error)
     expect(err.name).toBe('SerpKitError')
     expect(err.code).toBe('CAPTCHA_REQUIRED')

@@ -363,4 +363,15 @@ describe('SearchService', () => {
     expect(res.ok).toBe(true)
     expect(candidateEvalCount).toBe(1)
   })
+
+  it('rejects non-http profile baseUrl in gotoGoogle', async () => {
+    const driver = new MockPageDriver()
+    const interaction = new InteractionService(driver)
+    const search = new SearchService(driver, interaction, new PageService(driver, interaction), {
+      profile: { baseUrl: 'javascript:alert(1)' },
+    })
+
+    await expect(search.gotoGoogle()).rejects.toMatchObject({ code: 'INVALID_URL' })
+    expect(driver.gotos).toEqual([])
+  })
 })

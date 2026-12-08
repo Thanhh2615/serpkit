@@ -97,7 +97,11 @@ export function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> 
     )
   }
 
-  throwIfAborted(signal)
+  try {
+    throwIfAborted(signal)
+  } catch (error: unknown) {
+    return Promise.reject(error)
+  }
   if (ms === 0) {
     return Promise.resolve()
   }

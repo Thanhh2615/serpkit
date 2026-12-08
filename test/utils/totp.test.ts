@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { TotpAlgorithm } from '../../src/contracts/index.js'
 import { isSerpKitError } from '../../src/errors.js'
 import { decodeBase32, generateTotp, resolveTotpCode } from '../../src/utils/totp.js'
 
@@ -60,6 +61,15 @@ describe('RFC 6238 TOTP generation and Base32 decoding', () => {
     expect(() => generateTotp(RFC6238_SHA1_SECRET, { digits: 10 })).toThrow()
     expect(() => generateTotp(RFC6238_SHA1_SECRET, { periodSeconds: 0 })).toThrow()
     expect(() => generateTotp(RFC6238_SHA1_SECRET, { timestampMs: -1 })).toThrow()
+    try {
+      generateTotp(RFC6238_SHA1_SECRET, { algorithm: 'md5' as unknown as TotpAlgorithm })
+      expect.unreachable('Expected invalid TOTP algorithm to throw')
+    } catch (err) {
+      expect(isSerpKitError(err)).toBe(true)
+      if (isSerpKitError(err)) {
+        expect(err.code).toBe('TOTP_ERROR')
+      }
+    }
   })
 
   it('supports custom totpProvider hook and validates returned codes', async () => {

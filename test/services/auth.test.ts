@@ -230,7 +230,7 @@ describe('AuthService', () => {
       },
       evaluateHandler: () => false,
       gotoHandler: (url) => {
-        if (url === 'https://myaccount.google.com') {
+        if (url === 'https://myaccount.google.com/') {
           driver.visibleSelectors.clear()
           driver.visibleSelectors.add('a[href*="SignOutOptions"]')
         }
@@ -242,7 +242,7 @@ describe('AuthService', () => {
 
     expect(result).toMatchObject({ ok: true, status: 'authenticated' })
     expect(driver.gotos.some((g) => g.url.includes('youtube.com'))).toBe(false)
-    expect(driver.gotos.some((g) => g.url === 'https://myaccount.google.com')).toBe(true)
+    expect(driver.gotos.some((g) => g.url === 'https://myaccount.google.com/')).toBe(true)
   })
 
   it('uses built-in RFC 6238 TOTP when totpProvider is omitted, completes recovery email, and handles timeout', async () => {
@@ -398,5 +398,113 @@ describe('AuthService', () => {
     })
     expect(recRes).toMatchObject({ ok: true, status: 'authenticated' })
     expect(recoveryClicks).toBeGreaterThanOrEqual(2)
+  })
+
+  it('validates profile accountUrl, handles emailTryAgainButton and use2fa chooser, and never logs recoveryEmail', async () => {
+    const interactionOpts = {
+      minTypingDelayMs: 0,
+      maxTypingDelayMs: 0,
+      minMouseMoveDurationMs: 0,
+      maxMouseMoveDurationMs: 0,
+    }
+
+    // 1. Unsafe profile.accountUrl in homeAddressSkipButton fallback must not navigate
+    const unsafeDriver = new MockPageDriver({
+      initialUrl: 'https://accounts.google.com/',
+      visibleSelectors: ['div[data-existing-home] button[jsname="ZUkOIc"]'],
+      clickHandler: () => {
+        throw new Error('skip unavailable')
+      },
+      evaluateHandler: () => false,
+    })
+    unsafeDriver.boxes.set('div[data-existing-home] button[jsname="ZUkOIc"]', null)
+    const unsafeAuth = new AuthService(unsafeDriver, new InteractionService(unsafeDriver, interactionOpts), {
+      uiUpdateDelayMs: 0,
+      profile: { accountUrl: 'javascript:alert(1)' },
+    })
+    const unsafeRes = await unsafeAuth.login({ email: 'u@example.com', password: 'pw' })
+    expect(unsafeRes).toMatchObject({ ok: false, status: 'failed' })
+    expect(unsafeDriver.gotos.some((g) => g.url.startsWith('javascript:'))).toBe(false)
+
+    // 2. emailTryAgainButton -> restart -> re-fill email -> password -> use2fa -> twoFactorInput + recoveryEmail redaction
+    let emailStage = 0
+    const events: ProgressEvent[] = []
+    const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+    const fullDriver = new MockPageDriver({
+      initialUrl: 'https://accounts.google.com/',
+      visibleSelectors: ['#identifierId', '#identifierNext'],
+      clickHandler: (selector) => {
+        if (selector === '#identifierNext') {
+          emailStage += 1
+          fullDriver.visibleSelectors.clear()
+          if (emailStage === 1) {
+            fullDriver.visibleSelectors.add('a[href^="/restart?"]')
+          } else {
+            fullDriver.visibleSelectors.add('input[type="password"]')
+            fullDriver.visibleSelectors.add('#passwordNext')
+          }
+          return
+        }
+        if (selector === 'a[href^="/restart?"]') {
+          fullDriver.visibleSelectors.clear()
+          fullDriver.visibleSelectors.add('#identifierId')
+          fullDriver.visibleSelectors.add('#identifierNext')
+          return
+        }
+        if (selector === '#passwordNext') {
+          fullDriver.visibleSelectors.clear()
+          fullDriver.visibleSelectors.add('li > div[data-challengetype="6"]')
+          return
+        }
+        if (selector === 'li > div[data-challengetype="6"]') {
+          fullDriver.visibleSelectors.clear()
+          fullDriver.visibleSelectors.add('#totpPin')
+          fullDriver.visibleSelectors.add('#totpNext button')
+          return
+        }
+        if (selector === '#totpNext button') {
+          fullDriver.visibleSelectors.clear()
+          fullDriver.visibleSelectors.add('input[type="email"][name="knowledgePreregisteredEmailResponse"]')
+          fullDriver.visibleSelectors.add('button[aria-label="Save"]')
+          return
+        }
+        if (selector === 'button[aria-label="Save"]') {
+          fullDriver.visibleSelectors.clear()
+          fullDriver.visibleSelectors.add('a[href*="SignOutOptions"]')
+        }
+      },
+    })
+    const fullAuth = new AuthService(
+      fullDriver,
+      new InteractionService(fullDriver, interactionOpts, {
+        logger,
+        onProgress: (ev) => void events.push(ev),
+      }),
+      {
+        uiUpdateDelayMs: 0,
+        logger,
+        onProgress: (ev) => void events.push(ev),
+      },
+    )
+    const fullRes = await fullAuth.login({
+      email: 'u@example.com',
+      password: 'VerySecret!Password',
+      totpSecret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+      recoveryEmail: 'hidden-recovery@example.org',
+    })
+    expect(fullRes).toMatchObject({ ok: true, status: 'authenticated' })
+    expect(emailStage).toBe(2)
+
+    const logDump = JSON.stringify([
+      ...logger.debug.mock.calls,
+      ...logger.info.mock.calls,
+      ...logger.warn.mock.calls,
+      ...logger.error.mock.calls,
+      ...events,
+      fullRes,
+    ])
+    expect(logDump).not.toContain('VerySecret!Password')
+    expect(logDump).not.toContain('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ')
+    expect(logDump).not.toContain('hidden-recovery@example.org')
   })
 })

@@ -148,8 +148,8 @@ flowchart LR
 
 | Entrypoint | Format | Output | Declarations |
 | --- | --- | --- | --- |
-| `serpkit` | ESM (`import`) | `dist/index.js` (`87.59 KB`) | `dist/index.d.ts` (`30.70 KB`) |
-| `serpkit` | CJS (`require`) | `dist/index.cjs` (`88.41 KB`) | `dist/index.d.cts` (`30.70 KB`) |
+| `serpkit` | ESM (`import`) | `dist/index.js` (`88.15 KB`) | `dist/index.d.ts` (`30.81 KB`) |
+| `serpkit` | CJS (`require`) | `dist/index.cjs` (`88.97 KB`) | `dist/index.d.cts` (`30.81 KB`) |
 | `serpkit/playwright` | ESM (`import`) | `dist/playwright/index.js` (`4.17 KB`) | `dist/playwright/index.d.ts` (`3.94 KB`) |
 | `serpkit/playwright` | CJS (`require`) | `dist/playwright/index.cjs` (`4.21 KB`) | `dist/playwright/index.d.cts` (`3.94 KB`) |
 | `serpkit/params` | ESM (`import`) | `dist/params/index.js` (`19.59 KB`) | `dist/params/index.d.ts` (`1.25 KB`) |

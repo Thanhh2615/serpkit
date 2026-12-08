@@ -169,4 +169,26 @@ describe('InteractionService', () => {
     expect(found).toBe('#delayed')
     expect(checks).toBeGreaterThanOrEqual(3)
   })
+
+  it('keeps simulated typos strictly within printable ASCII and skips space characters', async () => {
+    const driver = new MockPageDriver()
+    const interaction = new InteractionService(driver, {
+      minTypingDelayMs: 0,
+      maxTypingDelayMs: 0,
+    })
+    const randomSpy = vi.spyOn(Math, 'random').mockImplementation(() => 0.1)
+    try {
+      await interaction.type(' ~!', {
+        simulateTypos: true,
+        typoProbability: 1,
+        delayMs: 0,
+      })
+    } finally {
+      randomSpy.mockRestore()
+    }
+
+    const typedChars = driver.keyTypes.map((k) => k.text)
+    expect(typedChars.every((ch) => ch.charCodeAt(0) >= 0x20 && ch.charCodeAt(0) <= 0x7e)).toBe(true)
+    expect(typedChars.filter((ch) => ch.charCodeAt(0) === 0x1f || ch.charCodeAt(0) === 0x7f)).toEqual([])
+  })
 })

@@ -4,6 +4,21 @@ All notable changes to `serpkit` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-08
+
+### Fixed
+- Allow explicit `undefined` optional fields under `exactOptionalPropertyTypes` in `SearchProfileOverride`, `AuthProfileOverride`, and `SerpKitError.details`.
+- Reject already-aborted `AbortSignal` asynchronously in `sleepAbortable()` instead of throwing synchronously.
+- Validate `generateTotp()` digest algorithm (`sha1`, `sha256`, `sha512`) and throw `SerpKitError` (`TOTP_ERROR`) on unsupported algorithms.
+- Clamp `InteractionService.type()` typo character codes strictly to printable ASCII (`0x21`-`0x7e`).
+- Validate and normalize `profile.baseUrl` in `SearchService.gotoGoogle()` and `profile.accountUrl` in `AuthService` (`#handleHomeAddressSkip` fallback) via `validateHttpUrl()` before navigation.
+
+### Documentation
+- Document `getScrollSpeedMs(speed?)` in `docs/api-reference.md` and refresh `dist/` output sizes in `README.md`.
+
+### Tests
+- Enforce built `dist/` presence (12 files, zero `.map`) in `test/core/package-hygiene.test.ts` and add regression coverage for Playwright delegation, `use2fa` chooser, `emailTryAgainButton`, and `recoveryEmail` log redaction.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added

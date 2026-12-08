@@ -3,6 +3,7 @@ import type { TotpAlgorithm, TotpOptions, TotpProvider } from '../contracts/type
 import { SerpKitError } from '../errors.js'
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+const SUPPORTED_TOTP_ALGORITHMS: ReadonlySet<string> = new Set(['sha1', 'sha256', 'sha512'])
 const BASE32_LOOKUP: ReadonlyMap<string, number> = new Map(
   Array.from(BASE32_ALPHABET, (char, index) => [char, index] as const),
 )
@@ -72,6 +73,13 @@ function validateTotpOptions(options?: TotpOptions): {
   const periodSeconds = options?.periodSeconds ?? 30
   const digits = options?.digits ?? 6
   const algorithm = options?.algorithm ?? 'sha1'
+
+  if (!SUPPORTED_TOTP_ALGORITHMS.has(algorithm)) {
+    throw new SerpKitError({
+      code: 'TOTP_ERROR',
+      message: `Unsupported TOTP algorithm: ${String(algorithm)}`,
+    })
+  }
 
   if (!Number.isFinite(timestampMs) || timestampMs < 0) {
     throw new SerpKitError({

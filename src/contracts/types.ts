@@ -114,7 +114,9 @@ export interface SearchProfile {
 }
 
 /** Partial override object for `SearchProfile`. */
-export type SearchProfileOverride = Partial<SearchProfile>
+export type SearchProfileOverride = {
+  readonly [K in keyof SearchProfile]?: SearchProfile[K] | undefined
+}
 
 /** Configurable Google authentication selector and endpoint profile. */
 export interface AuthProfile {
@@ -148,4 +150,6 @@ export interface AuthProfile {
 }
 
 /** Partial override object for `AuthProfile`. */
-export type AuthProfileOverride = Partial<AuthProfile>
+export type AuthProfileOverride = {
+  readonly [K in keyof AuthProfile]?: AuthProfile[K] | undefined
+}

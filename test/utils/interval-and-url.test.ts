@@ -67,6 +67,17 @@ describe('interval coercion, bounds normalization, and AbortSignal cleanup', () 
 
     const preAborted = new AbortController()
     preAborted.abort()
+    let threwSync = false
+    let directRejectedPromise: Promise<void> | undefined
+    try {
+      directRejectedPromise = sleepAbortable(100, preAborted.signal)
+    } catch {
+      threwSync = true
+    }
+    expect(threwSync).toBe(false)
+    await expect(directRejectedPromise).rejects.toSatisfy(
+      (err: unknown) => isSerpKitError(err) && err.code === 'ABORTED',
+    )
     await expect(waitInterval({ from: 1, to: 1 }, preAborted.signal)).rejects.toSatisfy(
       (err: unknown) => isSerpKitError(err) && err.code === 'ABORTED',
     )

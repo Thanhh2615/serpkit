@@ -102,6 +102,7 @@ function createSerpKit(driver: PageDriver, options?: SerpKitOptions): SerpKit
 | `scroll(options?)` | `Promise<void>` | Mouse wheel scrolling with `window.scrollBy` DOM fallback |
 | `scrollToElement(selector, signal?)` | `Promise<boolean>` | Scrolls element into view |
 | `getText(selectors)` | `Promise<string \| null>` | Extracts trimmed element text |
+| `getScrollSpeedMs(speed?)` | `number` | Resolves `'slow' \| 'medium' \| 'fast'` scroll pause delay in ms |
 
 ---
 

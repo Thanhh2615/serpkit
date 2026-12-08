@@ -178,11 +178,10 @@ describe('package hygiene and build isolation invariants', () => {
 
   it('isolates playwright-core to dist/playwright/, emits zero .map files, and matches README sizes when built', async () => {
     const distDir = join(PACKAGE_ROOT, 'dist')
-    if (!existsSync(distDir)) {
-      return
-    }
+    expect(existsSync(distDir), 'dist/ is missing; run pnpm run build before pnpm test').toBe(true)
 
     const distFiles = await walkFiles(distDir)
+    expect(distFiles).toHaveLength(12)
     const mapFiles: string[] = []
     const leakedPlaywright: string[] = []
 

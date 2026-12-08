@@ -505,7 +505,8 @@ export class AuthService {
       signal,
     })
     if (!skipped) {
-      await this.#driver.goto(this.#profile.accountUrl, { timeoutMs: this.#navigationTimeoutMs })
+      const safeAccountUrl = validateHttpUrl(this.#profile.accountUrl).toString()
+      await this.#driver.goto(safeAccountUrl, { timeoutMs: this.#navigationTimeoutMs })
       if (this.#uiUpdateDelayMs > 0) {
         await sleepAbortable(this.#uiUpdateDelayMs, signal)
       }
